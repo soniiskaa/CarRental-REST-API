@@ -8,24 +8,24 @@ namespace CarRentalApi.Services
 {
     public class RentalService : IRentalService
     {
-        private readonly string _connectionString; //дані можна записати лише один раз і більше змінювати не можна
+        private readonly string _connectionString; 
 
-        public RentalService(IConfiguration configuration) //автоматично читає json і повертає сюди у вигляді об'єкта
+        public RentalService(IConfiguration configuration) 
         {
-            _connectionString = configuration.GetConnectionString("DefaultConnection"); //шукає в json рядок з такою назвою і отримує логін, пароль тд
+            _connectionString = configuration.GetConnectionString("DefaultConnection");
         }
-        public (bool IsSuccess, string ErrorMessage, int? RentalId) RentCar(CreateRentalDto dto) //кажемо що клас поверне три змінні
+        public (bool IsSuccess, string ErrorMessage, int? RentalId) RentCar(CreateRentalDto dto) 
         {
-            using (var connection = new NpgsqlConnection(_connectionString)) //підключення до БД
+            using (var connection = new NpgsqlConnection(_connectionString)) 
             {
-                connection.Open(); //вручну робимо зв'язок між кодом і БД
-                using (var transaction = connection.BeginTransaction()) //відправляє в апку sql запити, але не записує на пам'ять до Commit
+                connection.Open(); 
+                using (var transaction = connection.BeginTransaction()) 
                 {
                     try
                     {
                         string checkCarsSql = "SELECT * FROM Cars WHERE Id = @Id FOR UPDATE;"; 
-                        var car = connection.QuerySingleOrDefault<Car>(checkCarsSql, new { Id = dto.CarId },//query - хочемо отримати дані
-                            transaction); //<car> - автоматично розкладає в клас всі властивості, transaction каже, що цу не окремий запит, а частина транзакції
+                        var car = connection.QuerySingleOrDefault<Car>(checkCarsSql, new { Id = dto.CarId },
+                            transaction); 
                         if (car == null)
                         {
                             return (false, $"Cannot find car with Id {dto.CarId}", null);
@@ -50,14 +50,14 @@ namespace CarRentalApi.Services
                             TotalPrice = calculatedPrice
                         }, transaction);
                         string updateCarSql = "UPDATE Cars SET IsAvailable = FALSE WHERE Id = @CarId;";
-                        connection.Execute(updateCarSql, new { CarId = dto.CarId }, transaction); //Execute - повертає кількість змінених рядків
+                        connection.Execute(updateCarSql, new { CarId = dto.CarId }, transaction); 
 
-                        transaction.Commit(); //бере всі зміни з оперативної пам'яті і записує в жорсткий диск сервера 
+                        transaction.Commit(); 
                         return (true, string.Empty, newRentelId);
                     }
                     catch (Exception ex)
                     {
-                        transaction.Rollback(); //очищає буфер оперативної пам'яті апки
+                        transaction.Rollback(); 
                         return (false, $"Database Eror: {ex.Message}", null);
                     }
                 }
